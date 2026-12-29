@@ -1,0 +1,37 @@
+#!/bin/sh
+# Exercise the compiled CLI without starting any model software.
+set -eu
+cd "$(dirname "$0")"
+bin="$PWD/target/release/cog"
+if ! test -x "$bin"; then
+    echo 'Run cargo build --release first.' >&2
+    exit 1
+fi
+lab=$(mktemp -d /tmp/cog-demo.XXXXXXXX)
+cleanup() {
+    TMUX_TMPDIR="$lab" /usr/bin/tmux -L cogitator-v0 kill-server 2>/dev/null || :
+    rm -f "$lab/claude" "$lab/codex" "$lab/opencode" "$lab/tmux" "$lab/tmux-$(id -u)/cogitator-v0"
+    rmdir "$lab/tmux-$(id -u)" "$lab" 2>/dev/null || :
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM HUP
+ln -s /usr/bin/tmux "$lab/tmux"
+for tool in claude codex opencode; do
+    install -m 700 tests/agent.sh "$lab/$tool"
+done
+preview() {
+    env -i PATH="$lab" HOME="$lab" SHELL=/bin/sh TMUX_TMPDIR="$lab" TERM="${TERM:-xterm-256color}" LC_ALL=C.UTF-8 "$bin" "$@"
+}
+echo 'Cogitator · offline demo with synthetic tools'
+preview start claude parser "$lab"
+preview start codex docs "$lab"
+preview start opencode search "$lab"
+preview ls --memory
+preview peek parser
+if test -t 0 && test -t 1; then
+    echo 'Choose parser, docs or search. Type anything inside a session. Ctrl-b then d returns here.'
+    while printf 'Attach to which session? [Enter to exit] ' && read -r name && test -n "$name"; do
+        preview attach "$name" || :
+        preview ls
+    done
+fi
