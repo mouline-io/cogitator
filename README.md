@@ -59,3 +59,7 @@ The provisional limits for this workload are 4 MiB for the list command, 128 KiB
 ## Contributing safely
 
 This repository is public. Use synthetic examples and fixtures. Keep personal details, credentials, session transcripts, private paths, logs and real project data out of commits, issues and pull requests.
+
+## License
+
+This project is licensed under the [Apache License, Version 2.0](LICENSE). Separately installed tools retain their own licenses.
